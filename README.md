@@ -11,8 +11,9 @@ Work in progress. The question: **how fast does a model that catches fraudulent 
 - [x] 5. A decision threshold based on the cost of mistakes
 - [x] 6. Explanations and fairness between age groups
 - [x] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
-- [ ] 8. Monitoring: does a drift alarm come before the score drops?
-- [ ] 9. Web service
+- [x] 8. Monitoring: does a drift alarm come before the score drops?
+- [ ] 9. Final exam on months 6 and 7, with [rules fixed beforehand](FINAL_PLAN.md)
+- [ ] 10. Web service
 
 ## Results so far
 
@@ -37,9 +38,11 @@ The settings of the boosting model were chosen on months 3 and 4, so month 5 is 
 - **Equal false alarms have a price.** One threshold per age group removes the extra burden on older customers (2.5% against 3.2%), costs about 5% more, and then a stop is no longer equally justified: 27% of the stopped older people are frauds, 11% of the younger ones. Which of the two is fair is a decision for people, not for the model.
 - **The ranking does not age, the probabilities do.** A model trained on month 0 alone is as good in month 5 as one trained on month 4 alone (52.7% against 52.2%, difference within noise). But the same probability means something else every month: without retraining, the model expected 1.9 times the real number of frauds in month 3 and 1.2 times in month 5.
 - **Retraining pays because of more data, not because of newer data.** With answers arriving one month late, retraining on all known months saves 2.9% of the cost over months 3-5. Retraining on the latest month only saves nothing.
+- **Alarms without answers see a broken form, but not a new kind of fraud.** We built faults into month 5. A broken column rang the input alarm at once. When half of the fraudsters copied honest applicants, every alarm looked the same as in the untouched month, while the share of frauds caught fell from 45% to 23%. Only the late answers show that.
+- **The usual limit for score drift (PSI 0.1) never rang** in months 2-5, although the model expected up to 1.9 times the real number of frauds. The share of stopped applicants noticed it in months 3 and 4. Keeping that share fixed instead of retraining saved 6.5% in month 3 and made no measurable difference in months 4 and 5.
 - **Mixing months in training did not clearly raise the score** of the logistic regression (+0.3 to +1.4 points, all three intervals reach zero). The boosting model shows no clear effect either. The split by time stays, because that is how the model would be used.
 
-Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md), [aging and retraining](reports/aging.md).
+Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md), [aging and retraining](reports/aging.md), [monitoring](reports/monitoring.md).
 
 ## Data
 
@@ -59,6 +62,7 @@ python -m lifecycle.boosting   # writes reports/boosting.md, 5-10 minutes
 python -m lifecycle.threshold  # writes reports/threshold.md, about a minute
 python -m lifecycle.fairness   # writes reports/fairness.md, about two minutes
 python -m lifecycle.aging      # writes reports/aging.md, about two minutes
+python -m lifecycle.monitoring # writes reports/monitoring.md, about a minute
 python -m pytest
 ```
 

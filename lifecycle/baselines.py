@@ -35,7 +35,7 @@ def two_way_table(train: pd.DataFrame, test: pd.DataFrame):
     return test[keys].merge(rate, left_on=keys, right_index=True, how="left")["rate"].fillna(train[s.TARGET].mean())
 
 
-def logistic_pipeline():
+def logistic_pipeline(columns: list[str] = USED):
     """
     Logistic regression needs numbers without gaps on a similar scale:
     - gaps get the median, plus a yes/no column "was missing", because being missing is a signal here
@@ -43,7 +43,7 @@ def logistic_pipeline():
     - each category becomes its own yes/no column; categories not seen before are ignored
     Everything is learned from the training months only, because it is inside the pipeline.
     """
-    numbers = [c for c in s.NUMERIC if c in USED]
+    numbers = [c for c in s.NUMERIC if c in columns]
     return make_pipeline(
         make_column_transformer(
             (make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler()), numbers),
