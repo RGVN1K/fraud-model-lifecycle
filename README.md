@@ -12,10 +12,25 @@ Work in progress. The question: **how fast does a model that catches fraudulent 
 - [x] 6. Explanations and fairness between age groups
 - [x] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
 - [x] 8. Monitoring: does a drift alarm come before the score drops?
-- [ ] 9. Final exam on months 6 and 7, with [rules fixed beforehand](FINAL_PLAN.md)
-- [ ] 10. Web service
+- [x] Final exam on months 6 and 7, with [rules fixed beforehand](FINAL_PLAN.md)
+- [ ] 9. Web service
 
-## Results so far
+## Final exam
+
+Months 6 and 7 stayed locked until the model, the rules and four expectations were [written down and committed](FINAL_PLAN.md). The exam was taken once.
+
+| Expectation | Result | |
+|---|---|---|
+| Gradient boosting beats logistic regression | +2.3 points in month 6 (0.8 to 3.7), +5.1 in month 7 (3.1 to 6.9) | right |
+| The ranking does not age | a model of month 0 is at most 1.2 points behind a fresh one of the same size | right |
+| Retraining on all known months saves cost | 0.1%, not distinguishable from zero | **wrong** |
+| Honest customers aged 50 and older are stopped at least twice as often | 2.6 times | right |
+
+The model caught 52.3% of the frauds in month 6 and 58.1% in month 7, with 5% false alarms.
+
+**Why the third expectation was wrong** (analysis after the exam): the retrained model ranks applicants better, but it understated the risk and expected only 73% of the real frauds. A fixed probability limit therefore stopped too few people and wasted the gain. When both models stop the riskiest 5% instead, retraining catches 81 more frauds with the same number of people stopped and saves 4.5% (interval of the saving above zero). Lesson: a retrained model needs a new decision rule too. This would have to be confirmed on new months.
+
+## Results on months 0-5
 
 Share of frauds caught when 5% of honest applicants are stopped by mistake. Each month is predicted by a model trained on all earlier months.
 
@@ -42,7 +57,7 @@ The settings of the boosting model were chosen on months 3 and 4, so month 5 is 
 - **The usual limit for score drift (PSI 0.1) never rang** in months 2-5, although the model expected up to 1.9 times the real number of frauds. The share of stopped applicants noticed it in months 3 and 4. Keeping that share fixed instead of retraining saved 6.5% in month 3 and made no measurable difference in months 4 and 5.
 - **Mixing months in training did not clearly raise the score** of the logistic regression (+0.3 to +1.4 points, all three intervals reach zero). The boosting model shows no clear effect either. The split by time stays, because that is how the model would be used.
 
-Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md), [aging and retraining](reports/aging.md), [monitoring](reports/monitoring.md).
+Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md), [aging and retraining](reports/aging.md), [monitoring](reports/monitoring.md), [final exam](reports/final_exam.md), [after the exam](reports/after_exam.md).
 
 ## Data
 
@@ -63,7 +78,8 @@ python -m lifecycle.threshold  # writes reports/threshold.md, about a minute
 python -m lifecycle.fairness   # writes reports/fairness.md, about two minutes
 python -m lifecycle.aging      # writes reports/aging.md, about two minutes
 python -m lifecycle.monitoring # writes reports/monitoring.md, about a minute
+python -m lifecycle.final_exam --rehearsal
 python -m pytest
 ```
 
-Months 6 and 7 are locked: they are used once, at the very end.
+Months 6 and 7 were used once, for the final exam. The program refuses to take it a second time.
