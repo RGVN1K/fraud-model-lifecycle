@@ -9,7 +9,7 @@ Work in progress. The question: **how fast does a model that catches fraudulent 
 - [x] 3. Simple baselines and an honest way to measure
 - [x] 4. Gradient boosting, calibrated probabilities
 - [x] 5. A decision threshold based on the cost of mistakes
-- [ ] 6. Explanations and fairness between age groups
+- [x] 6. Explanations and fairness between age groups
 - [ ] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
 - [ ] 8. Monitoring: does a drift alarm come before the score drops?
 - [ ] 9. Web service
@@ -33,9 +33,11 @@ The settings of the boosting model were chosen on months 3 and 4, so month 5 is 
 - **The ranking holds up better than the probabilities.** In month 5 the model expected 1,035 frauds and 1,411 came. A correction learned on month 4 did not fix this.
 - **The right threshold depends on what a missed fraud costs.** If it is worth 5 honest customers, stopping 5% of them is worse than stopping nobody. If it is worth 100, a threshold based on cost is 39% cheaper than the 5% rule (month 5). The data has no amounts of money, so results are given for ratios from 5 to 100.
 - **The threshold learned on month 4 was too lenient in month 5** for every ratio, because fraud had become more common. At a ratio of 20 this cost only 2% extra.
+- **With one threshold, honest people aged 50 and older are stopped 3.4 times as often** as younger ones (7.1% against 2.1%, month 5). Hiding the age from the model costs nothing measurable, but only lowers this to 2.5 times: other columns still carry it.
+- **Equal false alarms have a price.** One threshold per age group removes the extra burden on older customers (2.5% against 3.2%), costs about 5% more, and then a stop is no longer equally justified: 27% of the stopped older people are frauds, 11% of the younger ones. Which of the two is fair is a decision for people, not for the model.
 - **Mixing months in training did not clearly raise the score** of the logistic regression (+0.3 to +1.4 points, all three intervals reach zero). The boosting model shows no clear effect either. The split by time stays, because that is how the model would be used.
 
-Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md).
+Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md).
 
 ## Data
 
@@ -53,6 +55,7 @@ python -m lifecycle.explore    # writes reports/explore.md
 python -m lifecycle.baselines  # writes reports/baselines.md, about a minute
 python -m lifecycle.boosting   # writes reports/boosting.md, 5-10 minutes
 python -m lifecycle.threshold  # writes reports/threshold.md, about a minute
+python -m lifecycle.fairness   # writes reports/fairness.md, about two minutes
 python -m pytest
 ```
 
