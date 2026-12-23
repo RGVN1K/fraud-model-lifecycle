@@ -7,7 +7,7 @@ Work in progress. The question: **how fast does a model that catches fraudulent 
 - [x] 1. Load and check the data
 - [x] 2. Explore the data
 - [x] 3. Simple baselines and an honest way to measure
-- [ ] 4. Gradient boosting, calibrated probabilities
+- [x] 4. Gradient boosting, calibrated probabilities
 - [ ] 5. A decision threshold based on the cost of mistakes
 - [ ] 6. Explanations and fairness between age groups
 - [ ] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
@@ -22,14 +22,18 @@ Share of frauds caught when 5% of honest applicants are stopped by mistake. Each
 |---|---|---|---|
 | Credit risk score alone | 23.3% | 22.0% | 19.7% |
 | Fraud rate per housing status and operating system | 31.6% | 28.7% | 34.5% |
-| Logistic regression | **53.5%** | **53.4%** | **51.0%** |
+| Logistic regression | 53.5% | 53.4% | 51.0% |
+| Gradient boosting (LightGBM) | **58.3%** | **58.3%** | **54.4%** |
+
+The settings of the boosting model were chosen on months 3 and 4, so month 5 is the fairer comparison: +3.5 points over logistic regression, 95% interval +1.8 to +5.0.
 
 - **Accuracy would mislead.** In month 5, a model that stops nobody is right 98.8% of the time. The logistic regression, which catches half of the frauds, is right 94.5% of the time.
 - **Unknown values are a signal.** Fraud is 4.7 times as common where the time at the previous address is unknown (1.32% against 0.28%).
-- **The application-speed columns work like a calendar.** They change most over time but say little about fraud.
-- **Mixing months in training did not clearly raise the score** of this model (+0.3 to +1.4 points, all three intervals reach zero). It is tested again with a stronger model.
+- **The application-speed columns work like a calendar.** They change most over time but say little about fraud. Without them the boosting model scores the same, so they are left out from here on.
+- **The ranking holds up better than the probabilities.** In month 5 the model expected 1,035 frauds and 1,411 came. A correction learned on month 4 did not fix this.
+- **Mixing months in training did not clearly raise the score** of the logistic regression (+0.3 to +1.4 points, all three intervals reach zero). The boosting model shows no clear effect either. The split by time stays, because that is how the model would be used.
 
-Details: [exploration](reports/explore.md), [baselines](reports/baselines.md).
+Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md).
 
 ## Data
 
@@ -45,6 +49,7 @@ pip install -r requirements.txt
 python -m lifecycle.data       # check and convert the file
 python -m lifecycle.explore    # writes reports/explore.md
 python -m lifecycle.baselines  # writes reports/baselines.md, about a minute
+python -m lifecycle.boosting   # writes reports/boosting.md, 5-10 minutes
 python -m pytest
 ```
 
