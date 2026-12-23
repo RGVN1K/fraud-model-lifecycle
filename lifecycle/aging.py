@@ -37,9 +37,12 @@ class Models:
     def score(self, train: tuple[int, ...], month: int) -> np.ndarray:
         if month in train:
             raise ValueError("a model must not be judged on a month it learned from")
+        return self.score_rows(train, self.months[month])
+
+    def score_rows(self, train: tuple[int, ...], rows: pd.DataFrame) -> np.ndarray:
         if train not in self.known:
             self.known[train] = fit(pd.concat([self.months[m] for m in train]), self.params, LIVE_COLUMNS)
-        return predict(self.known[train], self.months[month])
+        return predict(self.known[train], rows)
 
     def answers(self, month: int) -> np.ndarray:
         return self.months[month][s.TARGET].to_numpy()
