@@ -1,0 +1,10 @@
+# The dataset license (CC BY-NC-ND 4.0) does not allow sharing the data or changed copies of it.
+data/
+*.csv
+*.parquet
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+.idea/
+.vscode/

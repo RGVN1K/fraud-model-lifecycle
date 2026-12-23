@@ -1,0 +1,51 @@
+# Fraud model lifecycle
+
+Work in progress. The question: **how fast does a model that catches fraudulent bank account applications get worse over time, and when is it worth retraining?**
+
+## Plan
+
+- [x] 1. Load and check the data
+- [x] 2. Explore the data
+- [x] 3. Simple baselines and an honest way to measure
+- [ ] 4. Gradient boosting, calibrated probabilities
+- [ ] 5. A decision threshold based on the cost of mistakes
+- [ ] 6. Explanations and fairness between age groups
+- [ ] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
+- [ ] 8. Monitoring: does a drift alarm come before the score drops?
+- [ ] 9. Web service
+
+## Results so far
+
+Share of frauds caught when 5% of honest applicants are stopped by mistake. Each month is predicted by a model trained on all earlier months.
+
+| Model | Month 3 | Month 4 | Month 5 |
+|---|---|---|---|
+| Credit risk score alone | 23.3% | 22.0% | 19.7% |
+| Fraud rate per housing status and operating system | 31.6% | 28.7% | 34.5% |
+| Logistic regression | **53.5%** | **53.4%** | **51.0%** |
+
+- **Accuracy would mislead.** In month 5, a model that stops nobody is right 98.8% of the time. The logistic regression, which catches half of the frauds, is right 94.5% of the time.
+- **Unknown values are a signal.** Fraud is 4.7 times as common where the time at the previous address is unknown (1.32% against 0.28%).
+- **The application-speed columns work like a calendar.** They change most over time but say little about fraud.
+- **Mixing months in training did not clearly raise the score** of this model (+0.3 to +1.4 points, all three intervals reach zero). It is tested again with a stronger model.
+
+Details: [exploration](reports/explore.md), [baselines](reports/baselines.md).
+
+## Data
+
+[Bank Account Fraud](https://www.kaggle.com/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022) (Base variant), from [Jesus et al., NeurIPS 2022](https://arxiv.org/abs/2211.13358). One million bank account applications over eight months. The rows are synthetic: a generative model learned them from real, anonymized applications.
+
+The data is licensed under CC BY-NC-ND 4.0 according to its [datasheet](https://github.com/feedzai/bank-account-fraud/blob/main/documents/datasheet.pdf), so it is not in this repository, and neither are samples of it. The authors also say that models trained on it should not be used for real decisions.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+# download Base.csv from Kaggle into data/raw/
+python -m lifecycle.data       # check and convert the file
+python -m lifecycle.explore    # writes reports/explore.md
+python -m lifecycle.baselines  # writes reports/baselines.md, about a minute
+python -m pytest
+```
+
+Months 6 and 7 are locked: they are used once, at the very end.
