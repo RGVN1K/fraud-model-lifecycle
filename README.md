@@ -10,7 +10,7 @@ Work in progress. The question: **how fast does a model that catches fraudulent 
 - [x] 4. Gradient boosting, calibrated probabilities
 - [x] 5. A decision threshold based on the cost of mistakes
 - [x] 6. Explanations and fairness between age groups
-- [ ] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
+- [x] 7. Months in production: never retrain, retrain on schedule, or retrain on an alarm
 - [ ] 8. Monitoring: does a drift alarm come before the score drops?
 - [ ] 9. Web service
 
@@ -32,12 +32,14 @@ The settings of the boosting model were chosen on months 3 and 4, so month 5 is 
 - **The application-speed columns work like a calendar.** They change most over time but say little about fraud. Without them the boosting model scores the same, so they are left out from here on.
 - **The ranking holds up better than the probabilities.** In month 5 the model expected 1,035 frauds and 1,411 came. A correction learned on month 4 did not fix this.
 - **The right threshold depends on what a missed fraud costs.** If it is worth 5 honest customers, stopping 5% of them is worse than stopping nobody. If it is worth 100, a threshold based on cost is 39% cheaper than the 5% rule (month 5). The data has no amounts of money, so results are given for ratios from 5 to 100.
-- **The threshold learned on month 4 was too lenient in month 5** for every ratio, because fraud had become more common. At a ratio of 20 this cost only 2% extra.
+- **The threshold learned on month 4 was too lenient in month 5** for every ratio, because the scores of that month understated the risk. At a ratio of 20 this cost only 2% extra.
 - **With one threshold, honest people aged 50 and older are stopped 3.4 times as often** as younger ones (7.1% against 2.1%, month 5). Hiding the age from the model costs nothing measurable, but only lowers this to 2.5 times: other columns still carry it.
 - **Equal false alarms have a price.** One threshold per age group removes the extra burden on older customers (2.5% against 3.2%), costs about 5% more, and then a stop is no longer equally justified: 27% of the stopped older people are frauds, 11% of the younger ones. Which of the two is fair is a decision for people, not for the model.
+- **The ranking does not age, the probabilities do.** A model trained on month 0 alone is as good in month 5 as one trained on month 4 alone (52.7% against 52.2%, difference within noise). But the same probability means something else every month: without retraining, the model expected 1.9 times the real number of frauds in month 3 and 1.2 times in month 5.
+- **Retraining pays because of more data, not because of newer data.** With answers arriving one month late, retraining on all known months saves 2.9% of the cost over months 3-5. Retraining on the latest month only saves nothing.
 - **Mixing months in training did not clearly raise the score** of the logistic regression (+0.3 to +1.4 points, all three intervals reach zero). The boosting model shows no clear effect either. The split by time stays, because that is how the model would be used.
 
-Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md).
+Details: [exploration](reports/explore.md), [baselines](reports/baselines.md), [settings tried](reports/tuning.md), [boosting](reports/boosting.md), [threshold](reports/threshold.md), [explanations and fairness](reports/fairness.md), [aging and retraining](reports/aging.md).
 
 ## Data
 
@@ -56,6 +58,7 @@ python -m lifecycle.baselines  # writes reports/baselines.md, about a minute
 python -m lifecycle.boosting   # writes reports/boosting.md, 5-10 minutes
 python -m lifecycle.threshold  # writes reports/threshold.md, about a minute
 python -m lifecycle.fairness   # writes reports/fairness.md, about two minutes
+python -m lifecycle.aging      # writes reports/aging.md, about two minutes
 python -m pytest
 ```
 
